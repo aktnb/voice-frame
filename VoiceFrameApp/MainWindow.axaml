@@ -5,5 +5,6 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="VoiceFrameApp.MainWindow"
         Title="VoiceFrameApp">
-    Welcome to Avalonia!
+    <Image Source="./Assets/image1.png"
+           RenderOptions.BitmapInterpolationMode="HighQuality"></Image>
 </Window>
