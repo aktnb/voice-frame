@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using VoiceFrameApp.Services;
 
 namespace VoiceFrameApp.ViewModels;
@@ -15,10 +16,10 @@ public partial class MainWindowViewModel : ViewModelBase
 
         Character = new CharacterViewModel(images);
 
-        _voiceActivityDetector = new DummyVoiceActivityDetector();
+        _voiceActivityDetector = new AudioSourceVoiceActivityDetector();
         _voiceActivityDetector.SpeakingChanged += isSpeaking =>
         {
-            Character.SetSpeaking(isSpeaking);
+            Dispatcher.UIThread.Post(() => Character.SetSpeaking(isSpeaking));
         };
 
         _voiceActivityDetector.Start();

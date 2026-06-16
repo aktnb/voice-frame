@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using PortAudioSharp;
+
+namespace VoiceFrameApp.Services;
+
+public class AudioSourceVoiceActivityDetector : IVoiceActivityDetector, IDisposable
+{
+    public event Action<bool>? SpeakingChanged;
+
+    private readonly int _deviceIndex;
+    private readonly float _threshold;
+    private Stream? _stream;
+    private Stream.Callback? _callbackRef;
+    private bool _isSpeaking;
+    private bool _initialized;
+
+    /// <summary>
+    /// 利用可能な入力デバイスを列挙する。Start() を呼ぶ前に使用する。
+    /// </summary>
+    public static IReadOnlyList<(int Index, string Name)> GetInputDevices()
+    {
+        PortAudio.Initialize();
+        try
+        {
+            var result = new List<(int, string)>();
+            for (int i = 0; i < PortAudio.DeviceCount; i++)
+            {
+                DeviceInfo info = PortAudio.GetDeviceInfo(i);
+                if (info.maxInputChannels > 0)
+                    result.Add((i, info.name));
+            }
+            return result;
+        }
+        finally
+        {
+            PortAudio.Terminate();
+        }
+    }
+
+    /// <param name="deviceIndex">入力デバイスのインデックス。-1 でシステムデフォルト</param>
+    /// <param name="threshold">発話判定 RMS 閾値 (0.0〜1.0)</param>
+    public AudioSourceVoiceActivityDetector(int deviceIndex = -1, float threshold = 0.005f)
+    {
+        _deviceIndex = deviceIndex;
+        _threshold = threshold;
+    }
+
+    public void Start()
+    {
+        if (_initialized) return;
+
+        PortAudio.Initialize();
+        _initialized = true;
+
+        try
+        {
+            int device = _deviceIndex < 0 ? PortAudio.DefaultInputDevice : _deviceIndex;
+            DeviceInfo deviceInfo = PortAudio.GetDeviceInfo(device);
+
+            StreamParameters inputParams = new()
+            {
+                device = device,
+                channelCount = 1,
+                sampleFormat = SampleFormat.Float32,
+                suggestedLatency = deviceInfo.defaultLowInputLatency,
+            };
+
+            _callbackRef = OnAudioData;
+            _stream = new Stream(inputParams, null, 16000, 512, StreamFlags.ClipOff, _callbackRef, IntPtr.Zero);
+            _stream.Start();
+        }
+        catch
+        {
+            PortAudio.Terminate();
+            _initialized = false;
+            throw;
+        }
+    }
+
+    public void Stop()
+    {
+        _stream?.Stop();
+        _stream?.Dispose();
+        _stream = null;
+        _callbackRef = null;
+
+        if (_isSpeaking)
+        {
+            _isSpeaking = false;
+            SpeakingChanged?.Invoke(false);
+        }
+
+        if (_initialized)
+        {
+            PortAudio.Terminate();
+            _initialized = false;
+        }
+    }
+
+    private StreamCallbackResult OnAudioData(
+        IntPtr input, IntPtr output, uint frameCount,
+        ref StreamCallbackTimeInfo timeInfo, StreamCallbackFlags statusFlags,
+        IntPtr userData)
+    {
+        float rms = CalculateRms(input, (int)frameCount);
+        bool speaking = rms > _threshold;
+
+        if (speaking != _isSpeaking)
+        {
+            _isSpeaking = speaking;
+            SpeakingChanged?.Invoke(_isSpeaking);
+        }
+
+        return StreamCallbackResult.Continue;
+    }
+
+    private static float CalculateRms(IntPtr buffer, int frameCount)
+    {
+        var samples = new float[frameCount];
+        Marshal.Copy(buffer, samples, 0, frameCount);
+
+        float sum = 0;
+        foreach (float s in samples)
+            sum += s * s;
+
+        return frameCount > 0 ? MathF.Sqrt(sum / frameCount) : 0f;
+    }
+
+    public void Dispose() => Stop();
+}
