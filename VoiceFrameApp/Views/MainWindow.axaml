@@ -2,9 +2,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:views="clr-namespace:VoiceFrameApp.Views"
+        xmlns:vm="clr-namespace:VoiceFrameApp.ViewModels"
+        x:DataType="vm:MainWindowViewModel"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="VoiceFrameApp.MainWindow"
+        x:Class="VoiceFrameApp.View.MainWindow"
         Title="VoiceFrameApp">
-    <Image Source="./Assets/image1.png"
-           RenderOptions.BitmapInterpolationMode="HighQuality"></Image>
+    <Grid>
+        <views:CharacterView DataContext="{Binding Character}" />
+    </Grid>
 </Window>
