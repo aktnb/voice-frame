@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "C#: VoiceFrameApp Debug",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/VoiceFrameApp/VoiceFrameApp.csproj"
+        }
+
+    ]
+}
