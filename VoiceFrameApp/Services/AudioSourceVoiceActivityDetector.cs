@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using PortAudioSharp;
 
 namespace VoiceFrameApp.Services;
@@ -9,12 +10,15 @@ public class AudioSourceVoiceActivityDetector : IVoiceActivityDetector, IDisposa
 {
     public event Action<bool>? SpeakingChanged;
 
+    private static readonly TimeSpan HoldDuration = TimeSpan.FromMilliseconds(400);
+
     private readonly int _deviceIndex;
     private readonly float _threshold;
     private Stream? _stream;
     private Stream.Callback? _callbackRef;
     private bool _isSpeaking;
     private bool _initialized;
+    private long _lastActiveTicks;
 
     /// <summary>
     /// 利用可能な入力デバイスを列挙する。Start() を呼ぶ前に使用する。
@@ -41,7 +45,7 @@ public class AudioSourceVoiceActivityDetector : IVoiceActivityDetector, IDisposa
 
     /// <param name="deviceIndex">入力デバイスのインデックス。-1 でシステムデフォルト</param>
     /// <param name="threshold">発話判定 RMS 閾値 (0.0〜1.0)</param>
-    public AudioSourceVoiceActivityDetector(int deviceIndex = -1, float threshold = 0.005f)
+    public AudioSourceVoiceActivityDetector(int deviceIndex = -1, float threshold = 0.02f)
     {
         _deviceIndex = deviceIndex;
         _threshold = threshold;
@@ -105,7 +109,12 @@ public class AudioSourceVoiceActivityDetector : IVoiceActivityDetector, IDisposa
         IntPtr userData)
     {
         float rms = CalculateRms(input, (int)frameCount);
-        bool speaking = rms > _threshold;
+
+        if (rms > _threshold)
+            Interlocked.Exchange(ref _lastActiveTicks, DateTime.UtcNow.Ticks);
+
+        long elapsed = DateTime.UtcNow.Ticks - Interlocked.Read(ref _lastActiveTicks);
+        bool speaking = elapsed < HoldDuration.Ticks;
 
         if (speaking != _isSpeaking)
         {

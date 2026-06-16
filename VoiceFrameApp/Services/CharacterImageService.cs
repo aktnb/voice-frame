@@ -8,9 +8,9 @@ public class CharacterImageService
     {
         return new CharacterImages
         {
-            ClosedImagePath = "avares://VoiceFrameApp/Assets/Characters/default_closed.png",
-            HalfOpenImagePath = "avares://VoiceFrameApp/Assets/Characters/default_half.png",
-            OpenImagePath = "avares://VoiceFrameApp/Assets/Characters/default_open.png"
+            ClosedImagePath = "avares://VoiceFrameApp/Assets/Characters/default_closed_2.png",
+            HalfOpenImagePath = "avares://VoiceFrameApp/Assets/Characters/default_half_2.png",
+            OpenImagePath = "avares://VoiceFrameApp/Assets/Characters/default_open_2.png"
         };
     }
 }

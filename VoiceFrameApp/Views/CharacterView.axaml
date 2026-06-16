@@ -2,7 +2,7 @@
     x:Class="VoiceFrameApp.Views.CharacterView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:vm="clr-namespace:VoiceFrameApp.ViewModels">
+    Background="Lime">
 
-    <Image Source="{Binding CurrentImage}" Stretch="Uniform" />
+    <Image Source="{Binding CurrentImage}" Stretch="Uniform"/>
 </UserControl>
