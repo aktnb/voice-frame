@@ -1,20 +1,30 @@
+using System.Threading.Tasks;
+using Avalonia.Controls;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using VoiceFrameApp.Models;
 using VoiceFrameApp.Services;
+using VoiceFrameApp.Views;
 
 namespace VoiceFrameApp.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly IVoiceActivityDetector _voiceActivityDetector;
+    private readonly SettingsService _settingsService;
+    private readonly CharacterImageService _imageService;
 
-    public CharacterViewModel Character { get; }
+    [ObservableProperty]
+    private CharacterViewModel _character;
 
     public MainWindowViewModel()
     {
-        var imageService = new CharacterImageService();
-        var images = imageService.GetDefaultCharacter();
+        _settingsService = new SettingsService();
+        _imageService = new CharacterImageService();
 
-        Character = new CharacterViewModel(images);
+        var settings = _settingsService.Load();
+        var images = BuildCharacterImages(settings);
+        _character = new CharacterViewModel(images);
 
         _voiceActivityDetector = new AudioSourceVoiceActivityDetector();
         _voiceActivityDetector.SpeakingChanged += isSpeaking =>
@@ -23,5 +33,35 @@ public partial class MainWindowViewModel : ViewModelBase
         };
 
         _voiceActivityDetector.Start();
+    }
+
+    public async Task OpenSettings(Window owner)
+    {
+        var settings = _settingsService.Load();
+        var settingsVm = new SettingsViewModel(settings, _imageService.GetDefaultCharacter());
+        var dialog = new SettingsWindow { DataContext = settingsVm };
+
+        var result = await dialog.ShowDialog<bool>(owner);
+        if (!result) return;
+
+        var newSettings = settingsVm.ToAppSettings();
+        _settingsService.Save(newSettings);
+
+        var oldCharacter = Character;
+        oldCharacter.SetSpeaking(false);
+
+        var newImages = BuildCharacterImages(newSettings);
+        Character = new CharacterViewModel(newImages);
+    }
+
+    private CharacterImages BuildCharacterImages(AppSettings settings)
+    {
+        var defaults = _imageService.GetDefaultCharacter();
+        return new CharacterImages
+        {
+            ClosedImagePath = string.IsNullOrEmpty(settings.ClosedImagePath) ? defaults.ClosedImagePath : settings.ClosedImagePath,
+            HalfOpenImagePath = string.IsNullOrEmpty(settings.HalfOpenImagePath) ? defaults.HalfOpenImagePath : settings.HalfOpenImagePath,
+            OpenImagePath = string.IsNullOrEmpty(settings.OpenImagePath) ? defaults.OpenImagePath : settings.OpenImagePath,
+        };
     }
 }
