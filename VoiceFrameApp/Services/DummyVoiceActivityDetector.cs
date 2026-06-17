@@ -6,6 +6,9 @@ namespace VoiceFrameApp.Services;
 public class DummyVoiceActivityDetector : IVoiceActivityDetector
 {
     public event Action<bool>? SpeakingChanged;
+    public event Action<float>? VolumeChanged;
+
+    public float Threshold { get; set; } = 0.02f;
 
     private Timer? _timer;
     private bool _isSpeaking;

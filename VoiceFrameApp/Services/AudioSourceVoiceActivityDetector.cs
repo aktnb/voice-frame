@@ -9,11 +9,12 @@ namespace VoiceFrameApp.Services;
 public class AudioSourceVoiceActivityDetector : IVoiceActivityDetector, IDisposable
 {
     public event Action<bool>? SpeakingChanged;
+    public event Action<float>? VolumeChanged;
 
     private static readonly TimeSpan HoldDuration = TimeSpan.FromMilliseconds(400);
 
     private readonly int _deviceIndex;
-    private readonly float _threshold;
+    public float Threshold { get; set; }
     private Stream? _stream;
     private Stream.Callback? _callbackRef;
     private bool _isSpeaking;
@@ -48,7 +49,7 @@ public class AudioSourceVoiceActivityDetector : IVoiceActivityDetector, IDisposa
     public AudioSourceVoiceActivityDetector(int deviceIndex = -1, float threshold = 0.02f)
     {
         _deviceIndex = deviceIndex;
-        _threshold = threshold;
+        Threshold = threshold;
     }
 
     public void Start()
@@ -110,7 +111,9 @@ public class AudioSourceVoiceActivityDetector : IVoiceActivityDetector, IDisposa
     {
         float rms = CalculateRms(input, (int)frameCount);
 
-        if (rms > _threshold)
+        VolumeChanged?.Invoke(rms);
+
+        if (rms > Threshold)
             Interlocked.Exchange(ref _lastActiveTicks, DateTime.UtcNow.Ticks);
 
         long elapsed = DateTime.UtcNow.Ticks - Interlocked.Read(ref _lastActiveTicks);

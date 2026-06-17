@@ -26,7 +26,7 @@ public partial class MainWindowViewModel : ViewModelBase
         var images = BuildCharacterImages(settings);
         _character = new CharacterViewModel(images);
 
-        _voiceActivityDetector = new AudioSourceVoiceActivityDetector();
+        _voiceActivityDetector = new AudioSourceVoiceActivityDetector(threshold: settings.Threshold);
         _voiceActivityDetector.SpeakingChanged += isSpeaking =>
         {
             Dispatcher.UIThread.Post(() => Character.SetSpeaking(isSpeaking));
@@ -38,10 +38,11 @@ public partial class MainWindowViewModel : ViewModelBase
     public async Task OpenSettings(Window owner)
     {
         var settings = _settingsService.Load();
-        var settingsVm = new SettingsViewModel(settings, _imageService.GetDefaultCharacter());
+        var settingsVm = new SettingsViewModel(settings, _imageService.GetDefaultCharacter(), _voiceActivityDetector);
         var dialog = new SettingsWindow { DataContext = settingsVm };
 
         var result = await dialog.ShowDialog<bool>(owner);
+        settingsVm.Dispose();
         if (!result) return;
 
         var newSettings = settingsVm.ToAppSettings();

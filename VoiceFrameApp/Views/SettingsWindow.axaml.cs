@@ -70,5 +70,8 @@ public partial class SettingsWindow : Window
         => Close(true);
 
     private void OnCancel(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-        => Close(false);
+    {
+        if (DataContext is SettingsViewModel vm) vm.RevertThreshold();
+        Close(false);
+    }
 }
