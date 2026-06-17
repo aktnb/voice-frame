@@ -2,7 +2,30 @@
     x:Class="VoiceFrameApp.Views.CharacterView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="Lime">
+    Background="Lime"
+    ClipToBounds="True">
 
-    <Image Source="{Binding CurrentImage}" Stretch="Uniform"/>
+    <UserControl.Styles>
+        <Style Selector="Image.breathing">
+            <Style.Animations>
+                <Animation Duration="0:0:3" IterationCount="INFINITE" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="TranslateTransform.Y" Value="0"/>
+                    </KeyFrame>
+                    <KeyFrame Cue="50%">
+                        <Setter Property="TranslateTransform.Y" Value="-4"/>
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="TranslateTransform.Y" Value="0"/>
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+    </UserControl.Styles>
+
+    <Image Source="{Binding CurrentImage}" Stretch="Uniform" Classes="breathing" Margin="0,0,0,-4">
+        <Image.RenderTransform>
+            <TranslateTransform/>
+        </Image.RenderTransform>
+    </Image>
 </UserControl>
