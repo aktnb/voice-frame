@@ -7,10 +7,13 @@
         x:DataType="vm:MainWindowViewModel"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="VoiceFrameApp.View.MainWindow"
-        Title="VoiceFrameApp">
+        Title="VoiceFrameApp"
+        WindowDecorations="None">
     <Window.ContextMenu>
         <ContextMenu>
             <MenuItem Header="設定" Click="OnOpenSettings"/>
+            <Separator/>
+            <MenuItem Header="終了" Click="OnExit"/>
         </ContextMenu>
     </Window.ContextMenu>
 
