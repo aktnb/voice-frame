@@ -15,7 +15,7 @@
         </ContextMenu>
     </Window.ContextMenu>
 
-    <Grid>
+    <Grid PointerPressed="OnPointerPressed">
         <views:CharacterView DataContext="{Binding Character}" />
     </Grid>
 </Window>

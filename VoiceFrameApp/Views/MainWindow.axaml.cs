@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using VoiceFrameApp.ViewModels;
 
@@ -17,6 +18,12 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainWindowViewModel vm)
             await vm.OpenSettings(this);
+    }
+
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            BeginMoveDrag(e);
     }
 
     private void OnExit(object? sender, RoutedEventArgs e)
