@@ -3,7 +3,7 @@
         xmlns:models="clr-namespace:VoiceFrameApp.Models"
         x:Class="VoiceFrameApp.Views.SettingsWindow"
         Title="設定"
-        Width="580" Height="400"
+        Width="760" Height="520"
         CanResize="False"
         WindowStartupLocation="CenterOwner">
 
@@ -22,45 +22,65 @@
 
             <!-- 立ち絵タブ -->
             <TabItem Header="立ち絵">
-                <StackPanel Margin="0,12,0,0" Spacing="12">
+                <Grid Margin="0,12,0,0">
 
-                    <Grid ColumnDefinitions="120,*,Auto,Auto,80">
-                        <TextBlock Grid.Column="0" Text="閉じた口" VerticalAlignment="Center"/>
-                        <TextBox Grid.Column="1" Text="{Binding ClosedImagePath}" IsReadOnly="True"
-                                 PlaceholderText="（デフォルト使用）" VerticalAlignment="Center"/>
-                        <Button Grid.Column="2" Content="..." Margin="8,0,0,0"
-                                Click="OnBrowseClosedImage" VerticalAlignment="Center"/>
-                        <Button Grid.Column="3" Content="↩" Margin="4,0,0,0"
-                                Click="OnResetClosedImage" VerticalAlignment="Center"/>
-                        <Image Grid.Column="4" Source="{Binding ClosedPreview}"
-                               Width="64" Height="64" Stretch="Uniform" Margin="8,0,0,0"/>
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                        <Border Grid.Column="0" BorderBrush="#D0D0D0" BorderThickness="1"
+                                CornerRadius="4" Padding="8">
+                            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+                                <TextBlock Grid.Row="0" Text="閉じた口" HorizontalAlignment="Center"
+                                           FontWeight="SemiBold"/>
+                                <Image Grid.Row="1" Source="{Binding ClosedPreview}"
+                                       Stretch="Uniform" HorizontalAlignment="Stretch"
+                                       VerticalAlignment="Stretch"/>
+                                <TextBox Grid.Row="2" Text="{Binding ClosedImagePath}" IsReadOnly="True"
+                                         PlaceholderText="（デフォルト使用）"/>
+                                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8"
+                                            HorizontalAlignment="Center">
+                                    <Button Content="..." Click="OnBrowseClosedImage" Padding="12,4"/>
+                                    <Button Content="↩" Click="OnResetClosedImage" Padding="12,4"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="1" BorderBrush="#D0D0D0" BorderThickness="1"
+                                CornerRadius="4" Padding="8">
+                            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+                                <TextBlock Grid.Row="0" Text="半開き" HorizontalAlignment="Center"
+                                           FontWeight="SemiBold"/>
+                                <Image Grid.Row="1" Source="{Binding HalfOpenPreview}"
+                                       Stretch="Uniform" HorizontalAlignment="Stretch"
+                                       VerticalAlignment="Stretch"/>
+                                <TextBox Grid.Row="2" Text="{Binding HalfOpenImagePath}" IsReadOnly="True"
+                                         PlaceholderText="（デフォルト使用）"/>
+                                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8"
+                                            HorizontalAlignment="Center">
+                                    <Button Content="..." Click="OnBrowseHalfOpenImage" Padding="12,4"/>
+                                    <Button Content="↩" Click="OnResetHalfOpenImage" Padding="12,4"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="2" BorderBrush="#D0D0D0" BorderThickness="1"
+                                CornerRadius="4" Padding="8">
+                            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+                                <TextBlock Grid.Row="0" Text="全開き" HorizontalAlignment="Center"
+                                           FontWeight="SemiBold"/>
+                                <Image Grid.Row="1" Source="{Binding OpenPreview}"
+                                       Stretch="Uniform" HorizontalAlignment="Stretch"
+                                       VerticalAlignment="Stretch"/>
+                                <TextBox Grid.Row="2" Text="{Binding OpenImagePath}" IsReadOnly="True"
+                                         PlaceholderText="（デフォルト使用）"/>
+                                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8"
+                                            HorizontalAlignment="Center">
+                                    <Button Content="..." Click="OnBrowseOpenImage" Padding="12,4"/>
+                                    <Button Content="↩" Click="OnResetOpenImage" Padding="12,4"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </Grid>
 
-                    <Grid ColumnDefinitions="120,*,Auto,Auto,80">
-                        <TextBlock Grid.Column="0" Text="半開き" VerticalAlignment="Center"/>
-                        <TextBox Grid.Column="1" Text="{Binding HalfOpenImagePath}" IsReadOnly="True"
-                                 PlaceholderText="（デフォルト使用）" VerticalAlignment="Center"/>
-                        <Button Grid.Column="2" Content="..." Margin="8,0,0,0"
-                                Click="OnBrowseHalfOpenImage" VerticalAlignment="Center"/>
-                        <Button Grid.Column="3" Content="↩" Margin="4,0,0,0"
-                                Click="OnResetHalfOpenImage" VerticalAlignment="Center"/>
-                        <Image Grid.Column="4" Source="{Binding HalfOpenPreview}"
-                               Width="64" Height="64" Stretch="Uniform" Margin="8,0,0,0"/>
-                    </Grid>
-
-                    <Grid ColumnDefinitions="120,*,Auto,Auto,80">
-                        <TextBlock Grid.Column="0" Text="全開き" VerticalAlignment="Center"/>
-                        <TextBox Grid.Column="1" Text="{Binding OpenImagePath}" IsReadOnly="True"
-                                 PlaceholderText="（デフォルト使用）" VerticalAlignment="Center"/>
-                        <Button Grid.Column="2" Content="..." Margin="8,0,0,0"
-                                Click="OnBrowseOpenImage" VerticalAlignment="Center"/>
-                        <Button Grid.Column="3" Content="↩" Margin="4,0,0,0"
-                                Click="OnResetOpenImage" VerticalAlignment="Center"/>
-                        <Image Grid.Column="4" Source="{Binding OpenPreview}"
-                               Width="64" Height="64" Stretch="Uniform" Margin="8,0,0,0"/>
-                    </Grid>
-
-                </StackPanel>
+                </Grid>
             </TabItem>
 
             <!-- オーディオタブ -->
