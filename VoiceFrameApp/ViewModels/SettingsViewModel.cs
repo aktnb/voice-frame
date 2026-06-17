@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -29,7 +31,11 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private double _thresholdDb;
     [ObservableProperty] private bool _isAboveThreshold;
 
-    public SettingsViewModel(AppSettings settings, CharacterImages defaults, IVoiceActivityDetector detector)
+    [ObservableProperty] private AudioDeviceItem? _selectedDevice;
+    public IReadOnlyList<AudioDeviceItem> AvailableDevices { get; }
+
+    public SettingsViewModel(AppSettings settings, CharacterImages defaults, IVoiceActivityDetector detector,
+        IReadOnlyList<(int Index, string Name)> devices)
     {
         _defaults = defaults;
         _detector = detector;
@@ -39,6 +45,11 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _halfOpenImagePath = settings.HalfOpenImagePath;
         _openImagePath = settings.OpenImagePath;
         _thresholdDb = LinearToDb(settings.Threshold);
+
+        var allDevices = new List<AudioDeviceItem> { new AudioDeviceItem(-1, "デフォルト（システム）") };
+        allDevices.AddRange(devices.Select(d => new AudioDeviceItem(d.Index, d.Name)));
+        AvailableDevices = allDevices;
+        _selectedDevice = AvailableDevices.FirstOrDefault(d => d.Index == settings.DeviceIndex) ?? AvailableDevices[0];
 
         ClosedPreview = LoadPreview(_closedImagePath, _defaults.ClosedImagePath);
         HalfOpenPreview = LoadPreview(_halfOpenImagePath, _defaults.HalfOpenImagePath);
@@ -71,6 +82,7 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         HalfOpenImagePath = string.IsNullOrEmpty(HalfOpenImagePath) ? null : HalfOpenImagePath,
         OpenImagePath = string.IsNullOrEmpty(OpenImagePath) ? null : OpenImagePath,
         Threshold = (float)DbToLinear(ThresholdDb),
+        DeviceIndex = SelectedDevice?.Index ?? -1,
     };
 
     public void RevertThreshold()

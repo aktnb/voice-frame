@@ -1,10 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="clr-namespace:VoiceFrameApp.ViewModels"
+        xmlns:models="clr-namespace:VoiceFrameApp.Models"
         x:Class="VoiceFrameApp.Views.SettingsWindow"
-        x:DataType="vm:SettingsViewModel"
         Title="設定"
-        Width="580" Height="360"
+        Width="580" Height="400"
         CanResize="False"
         WindowStartupLocation="CenterOwner">
 
@@ -66,28 +65,41 @@
 
             <!-- オーディオタブ -->
             <TabItem Header="オーディオ">
-                <StackPanel Margin="0,12,0,0" Spacing="12">
+                <Grid Margin="0,12,0,0"
+                      ColumnDefinitions="80,8,*,72"
+                      RowDefinitions="Auto,12,Auto,12,Auto">
 
-                    <Grid ColumnDefinitions="80,*,72">
-                        <TextBlock Grid.Column="0" Text="入力音量" VerticalAlignment="Center"/>
-                        <ProgressBar Grid.Column="1" Value="{Binding CurrentVolumeDb}"
-                                     Minimum="-60" Maximum="0" Height="18" VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="2" Text="{Binding CurrentVolumeDb, StringFormat='{}{0:F1} dB'}"
-                                   Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" FontFamily="Monospace"/>
-                    </Grid>
+                    <!-- 入力デバイス -->
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="入力デバイス" VerticalAlignment="Center"/>
+                    <ComboBox Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2"
+                              ItemsSource="{Binding AvailableDevices}"
+                              SelectedItem="{Binding SelectedDevice}"
+                              HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:AudioDeviceItem">
+                                <TextBlock Text="{Binding Name}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
 
-                    <Grid ColumnDefinitions="80,*,72">
-                        <TextBlock Grid.Column="0" Text="閾値" VerticalAlignment="Center"/>
-                        <Slider Grid.Column="1" Value="{Binding ThresholdDb}"
-                                Minimum="-60" Maximum="0"
-                                SmallChange="1" LargeChange="5"
-                                Classes.speaking="{Binding IsAboveThreshold}"
-                                VerticalAlignment="Center"/>
-                        <TextBlock Grid.Column="2" Text="{Binding ThresholdDb, StringFormat='{}{0:F1} dB'}"
-                                   Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" FontFamily="Monospace"/>
-                    </Grid>
+                    <!-- 入力音量 -->
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="入力音量" VerticalAlignment="Center"/>
+                    <ProgressBar Grid.Row="2" Grid.Column="2" Value="{Binding CurrentVolumeDb}"
+                                 Minimum="-60" Maximum="0" Height="18" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding CurrentVolumeDb, StringFormat='{}{0:F1} dB'}"
+                               Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" FontFamily="Monospace"/>
 
-                </StackPanel>
+                    <!-- 閾値 -->
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="閾値" VerticalAlignment="Center"/>
+                    <Slider Grid.Row="4" Grid.Column="2" Value="{Binding ThresholdDb}"
+                            Minimum="-60" Maximum="0"
+                            SmallChange="1" LargeChange="5"
+                            Classes.speaking="{Binding IsAboveThreshold}"
+                            VerticalAlignment="Center"/>
+                    <TextBlock Grid.Row="4" Grid.Column="3" Text="{Binding ThresholdDb, StringFormat='{}{0:F1} dB'}"
+                               Margin="8,0,0,0" VerticalAlignment="Center" FontSize="12" FontFamily="Monospace"/>
+
+                </Grid>
             </TabItem>
 
         </TabControl>

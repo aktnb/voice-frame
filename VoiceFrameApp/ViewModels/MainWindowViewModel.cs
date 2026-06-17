@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -10,9 +11,11 @@ namespace VoiceFrameApp.ViewModels;
 
 public partial class MainWindowViewModel : ViewModelBase
 {
-    private readonly IVoiceActivityDetector _voiceActivityDetector;
+    private IVoiceActivityDetector _voiceActivityDetector;
     private readonly SettingsService _settingsService;
     private readonly CharacterImageService _imageService;
+    private readonly IReadOnlyList<(int Index, string Name)> _audioDevices;
+    private int _currentDeviceIndex;
 
     [ObservableProperty]
     private CharacterViewModel _character;
@@ -22,23 +25,27 @@ public partial class MainWindowViewModel : ViewModelBase
         _settingsService = new SettingsService();
         _imageService = new CharacterImageService();
 
+        _audioDevices = AudioSourceVoiceActivityDetector.GetInputDevices();
+
         var settings = _settingsService.Load();
         var images = BuildCharacterImages(settings);
         _character = new CharacterViewModel(images);
 
-        _voiceActivityDetector = new AudioSourceVoiceActivityDetector(threshold: settings.Threshold);
-        _voiceActivityDetector.SpeakingChanged += isSpeaking =>
-        {
-            Dispatcher.UIThread.Post(() => Character.SetSpeaking(isSpeaking));
-        };
-
+        _currentDeviceIndex = settings.DeviceIndex;
+        _voiceActivityDetector = new AudioSourceVoiceActivityDetector(
+            deviceIndex: settings.DeviceIndex, threshold: settings.Threshold);
+        _voiceActivityDetector.SpeakingChanged += OnSpeakingChanged;
         _voiceActivityDetector.Start();
     }
+
+    private void OnSpeakingChanged(bool isSpeaking)
+        => Dispatcher.UIThread.Post(() => Character.SetSpeaking(isSpeaking));
 
     public async Task OpenSettings(Window owner)
     {
         var settings = _settingsService.Load();
-        var settingsVm = new SettingsViewModel(settings, _imageService.GetDefaultCharacter(), _voiceActivityDetector);
+        var settingsVm = new SettingsViewModel(
+            settings, _imageService.GetDefaultCharacter(), _voiceActivityDetector, _audioDevices);
         var dialog = new SettingsWindow { DataContext = settingsVm };
 
         var result = await dialog.ShowDialog<bool>(owner);
@@ -47,6 +54,19 @@ public partial class MainWindowViewModel : ViewModelBase
 
         var newSettings = settingsVm.ToAppSettings();
         _settingsService.Save(newSettings);
+
+        if (newSettings.DeviceIndex != _currentDeviceIndex)
+        {
+            _voiceActivityDetector.SpeakingChanged -= OnSpeakingChanged;
+            _voiceActivityDetector.Stop();
+            (_voiceActivityDetector as System.IDisposable)?.Dispose();
+
+            _voiceActivityDetector = new AudioSourceVoiceActivityDetector(
+                deviceIndex: newSettings.DeviceIndex, threshold: newSettings.Threshold);
+            _voiceActivityDetector.SpeakingChanged += OnSpeakingChanged;
+            _voiceActivityDetector.Start();
+            _currentDeviceIndex = newSettings.DeviceIndex;
+        }
 
         var oldCharacter = Character;
         oldCharacter.SetSpeaking(false);
