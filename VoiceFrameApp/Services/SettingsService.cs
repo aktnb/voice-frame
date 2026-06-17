@@ -15,6 +15,8 @@ public class SettingsService
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
+    public bool Exists => File.Exists(SettingsPath);
+
     public AppSettings Load()
     {
         try

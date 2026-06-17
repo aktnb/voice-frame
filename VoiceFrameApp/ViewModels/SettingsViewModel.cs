@@ -22,14 +22,21 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private string? _closedImagePath;
     [ObservableProperty] private string? _halfOpenImagePath;
     [ObservableProperty] private string? _openImagePath;
+    [ObservableProperty] private string? _blinkClosedImagePath;
+    [ObservableProperty] private string? _blinkHalfOpenImagePath;
+    [ObservableProperty] private string? _blinkOpenImagePath;
 
     [ObservableProperty] private Bitmap? _closedPreview;
     [ObservableProperty] private Bitmap? _halfOpenPreview;
     [ObservableProperty] private Bitmap? _openPreview;
+    [ObservableProperty] private Bitmap? _blinkClosedPreview;
+    [ObservableProperty] private Bitmap? _blinkHalfOpenPreview;
+    [ObservableProperty] private Bitmap? _blinkOpenPreview;
 
     [ObservableProperty] private double _currentVolumeDb = DbMin;
     [ObservableProperty] private double _thresholdDb;
     [ObservableProperty] private bool _isAboveThreshold;
+    [ObservableProperty] private double _blinkProbabilityPercent;
 
     [ObservableProperty] private AudioDeviceItem? _selectedDevice;
     public IReadOnlyList<AudioDeviceItem> AvailableDevices { get; }
@@ -44,6 +51,10 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         _closedImagePath = settings.ClosedImagePath;
         _halfOpenImagePath = settings.HalfOpenImagePath;
         _openImagePath = settings.OpenImagePath;
+        _blinkClosedImagePath = settings.BlinkClosedImagePath;
+        _blinkHalfOpenImagePath = settings.BlinkHalfOpenImagePath;
+        _blinkOpenImagePath = settings.BlinkOpenImagePath;
+        _blinkProbabilityPercent = ClampBlinkFrequency(settings.BlinkProbability) * 100.0;
         _thresholdDb = LinearToDb(settings.Threshold);
 
         var allDevices = new List<AudioDeviceItem> { new AudioDeviceItem(-1, "デフォルト（システム）") };
@@ -51,21 +62,33 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         AvailableDevices = allDevices;
         _selectedDevice = AvailableDevices.FirstOrDefault(d => d.Index == settings.DeviceIndex) ?? AvailableDevices[0];
 
-        ClosedPreview = LoadPreview(_closedImagePath, _defaults.ClosedImagePath);
-        HalfOpenPreview = LoadPreview(_halfOpenImagePath, _defaults.HalfOpenImagePath);
-        OpenPreview = LoadPreview(_openImagePath, _defaults.OpenImagePath);
+        ClosedPreview = LoadPreview(_closedImagePath);
+        HalfOpenPreview = LoadPreview(_halfOpenImagePath);
+        OpenPreview = LoadPreview(_openImagePath);
+        BlinkClosedPreview = LoadPreview(_blinkClosedImagePath);
+        BlinkHalfOpenPreview = LoadPreview(_blinkHalfOpenImagePath);
+        BlinkOpenPreview = LoadPreview(_blinkOpenImagePath);
 
         _detector.VolumeChanged += OnVolumeChanged;
     }
 
     partial void OnClosedImagePathChanged(string? value)
-        => ClosedPreview = LoadPreview(value, _defaults.ClosedImagePath);
+        => ClosedPreview = LoadPreview(value);
 
     partial void OnHalfOpenImagePathChanged(string? value)
-        => HalfOpenPreview = LoadPreview(value, _defaults.HalfOpenImagePath);
+        => HalfOpenPreview = LoadPreview(value);
 
     partial void OnOpenImagePathChanged(string? value)
-        => OpenPreview = LoadPreview(value, _defaults.OpenImagePath);
+        => OpenPreview = LoadPreview(value);
+
+    partial void OnBlinkClosedImagePathChanged(string? value)
+        => BlinkClosedPreview = LoadPreview(value);
+
+    partial void OnBlinkHalfOpenImagePathChanged(string? value)
+        => BlinkHalfOpenPreview = LoadPreview(value);
+
+    partial void OnBlinkOpenImagePathChanged(string? value)
+        => BlinkOpenPreview = LoadPreview(value);
 
     partial void OnCurrentVolumeDbChanged(double value)
         => IsAboveThreshold = value > ThresholdDb;
@@ -81,12 +104,34 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
         ClosedImagePath = string.IsNullOrEmpty(ClosedImagePath) ? null : ClosedImagePath,
         HalfOpenImagePath = string.IsNullOrEmpty(HalfOpenImagePath) ? null : HalfOpenImagePath,
         OpenImagePath = string.IsNullOrEmpty(OpenImagePath) ? null : OpenImagePath,
+        BlinkClosedImagePath = string.IsNullOrEmpty(BlinkClosedImagePath) ? null : BlinkClosedImagePath,
+        BlinkHalfOpenImagePath = string.IsNullOrEmpty(BlinkHalfOpenImagePath) ? null : BlinkHalfOpenImagePath,
+        BlinkOpenImagePath = string.IsNullOrEmpty(BlinkOpenImagePath) ? null : BlinkOpenImagePath,
+        BlinkProbability = (float)Math.Clamp(BlinkProbabilityPercent / 100.0, 0.0, 2.0),
         Threshold = (float)DbToLinear(ThresholdDb),
         DeviceIndex = SelectedDevice?.Index ?? -1,
     };
 
     public void RevertThreshold()
         => ThresholdDb = LinearToDb(_originalThreshold);
+
+    public void UseDefaultClosedImage()
+        => ClosedImagePath = _defaults.ClosedImagePath;
+
+    public void UseDefaultHalfOpenImage()
+        => HalfOpenImagePath = _defaults.HalfOpenImagePath;
+
+    public void UseDefaultOpenImage()
+        => OpenImagePath = _defaults.OpenImagePath;
+
+    public void UseDefaultBlinkClosedImage()
+        => BlinkClosedImagePath = _defaults.BlinkClosedImagePath;
+
+    public void UseDefaultBlinkHalfOpenImage()
+        => BlinkHalfOpenImagePath = _defaults.BlinkHalfOpenImagePath;
+
+    public void UseDefaultBlinkOpenImage()
+        => BlinkOpenImagePath = _defaults.BlinkOpenImagePath;
 
     private void OnVolumeChanged(float volume)
     {
@@ -103,18 +148,20 @@ public partial class SettingsViewModel : ViewModelBase, IDisposable
     private static double DbToLinear(double db)
         => Math.Pow(10.0, db / 20.0);
 
-    private static Bitmap? LoadPreview(string? path, string? defaultPath)
+    private static float ClampBlinkFrequency(float value)
+        => Math.Clamp(value, 0.0f, 2.0f);
+
+    private static Bitmap? LoadPreview(string? path)
     {
-        var actual = string.IsNullOrEmpty(path) ? defaultPath : path;
-        if (string.IsNullOrEmpty(actual)) return null;
+        if (string.IsNullOrEmpty(path)) return null;
         try
         {
-            if (actual.StartsWith("avares://"))
+            if (path.StartsWith("avares://"))
             {
-                using var stream = AssetLoader.Open(new Uri(actual));
+                using var stream = AssetLoader.Open(new Uri(path));
                 return new Bitmap(stream);
             }
-            return new Bitmap(actual);
+            return new Bitmap(path);
         }
         catch
         {
